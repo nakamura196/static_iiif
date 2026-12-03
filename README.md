@@ -402,6 +402,46 @@ end
 Both parts are set under `static_iiif:` in `_config.yml`: `manifests:` for Part 1, `images:` and
 `images_v2:` for Part 2.
 
+### Without the gem: a copy in `_plugins/`
+
+Jekyll loads every `.rb` file under a site's `_plugins/`. To use static_iiif
+without changing the site's `Gemfile` (as the
+[CollectionBuilder add-on](https://github.com/nakamura196/static-iiif_cb-add-on)
+does), copy the library there:
+
+```sh
+ruby script/vendor_jekyll.rb path/to/site            # writes path/to/site/_plugins/static_iiif/
+ruby script/vendor_jekyll.rb path/to/site --check    # exit 1 if the copy is out of date
+```
+
+The copy is `lib/` as it is, the command-line tool in `exe/` beside it, the license,
+and a `README.md` naming the version. From the site:
+
+```ruby
+# rakelib/generate_iiif.rake
+require_relative "../_plugins/static_iiif/lib/static_iiif/rake_task"
+StaticIIIF::RakeTask.new
+```
+
+```sh
+ruby _plugins/static_iiif/exe/static-iiif sizes   # instead of `bundle exec static-iiif sizes`
+```
+
+Jekyll loads the Rake task file as well, so the site's `Gemfile` needs `rake`
+(CollectionBuilder-CSV has it). Do not list the gem in the `Gemfile` as well: Jekyll
+would load both. The copy does not run where Jekyll's `safe` mode ignores `_plugins/`
+(GitHub Pages without Actions).
+
+### Copies in other repositories
+
+These repositories carry a copy made by `script/vendor_jekyll.rb`:
+
+- [static-iiif_cb-add-on](https://github.com/nakamura196/static-iiif_cb-add-on): `_plugins/static_iiif/`
+- [cb-multilingual](https://github.com/nakamura196/cb-multilingual): `_plugins/static_iiif/`
+
+Fix the gem, not the copies. After a release, run the script on each and open a pull
+request there; `--check` tells whether a copy matches this checkout.
+
 ### CollectionBuilder
 
 A working setup is in [cb-ja-demo](https://github.com/nakamura196/cb-ja-demo):
