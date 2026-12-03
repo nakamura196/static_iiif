@@ -185,6 +185,23 @@ AnnotationPage embedded in the canvas's `annotations`.
 A setting that names a column which the CSV does not have is read as text. A misspelled column
 name then gives the same text for every item, so check one manifest after changing the settings.
 
+#### Building without the image files
+
+The sizes are read from the image files. To build where those are not (a CI job, for a repository whose
+images are too large for git), record the sizes once where the images are, in the site folder:
+
+```sh
+bundle exec static-iiif sizes          # reads _data/<metadata>.csv, writes _iiif/images.csv
+```
+
+Commit `_iiif/images.csv` and run the command again after adding or replacing images. Images that are not
+there keep the size they had. An image file that is there at build time is read itself. The file can be
+put elsewhere with `static_iiif: image_sizes: <path>`.
+
+This covers manifests whose body is the image file itself. Level 0 folders made by `rake generate_iiif`
+are read at build time too: if they are not there, the manifest points at the image file without the
+image service.
+
 ### Your own manifest templates
 
 Instead of the settings above, a site can write manifests with its own Liquid templates.
@@ -409,6 +426,7 @@ The same setup added to CollectionBuilder-CSV's own demo data is
 
 ## Status
 
+0.5.5: `static-iiif sizes` also records the sizes of the site's own images, so manifests can be built without the image files.
 0.5.4: images on another IIIF server get thumbnail and full-image URLs that their info.json says the server can give (level 0 sizes, `maxWidth` / `maxHeight` / `maxArea`); `services.csv` keeps `sizes` and the limits.
 0.5.3: CollectionBuilder-CSV sites (`_data/config-metadata.csv` present) need no `static_iiif:` block in `_config.yml`; `rake generate_iiif` processes only images listed in the metadata CSV's `object_location`.
 0.5.2: no full-size files for tiled JPEGs; their manifest body is the original. Links count

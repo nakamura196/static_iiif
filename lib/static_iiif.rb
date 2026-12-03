@@ -8,6 +8,7 @@ require_relative "static_iiif/image_info"
 require_relative "static_iiif/manifest"
 require_relative "static_iiif/table_of_contents"
 require_relative "static_iiif/services"
+require_relative "static_iiif/local_sizes"
 require_relative "static_iiif/data_manifests"
 
 # Static IIIF for sites without an image server: IIIF Image API level 0 files
@@ -23,13 +24,14 @@ module StaticIIIF
   #   level0_dir  the directory Level0#generate wrote for it (optional)
   #   service_url that directory's public URL (required with level0_dir)
   #
+  #   size        [width, height] to use when the file is not there (see LocalSizes)
   #   version     3, or 2 when level0_dir is an Image API 2 folder (Level0.derive_v2)
   #
   # With level 0 files the body points into the service (full/max, or
   # full/full for version 2) and carries it; a tiled JPEG has no full size in
   # the service (see Level0), so its body is the file at `url`. Otherwise the
   # size is read from the file header. Returns nil if the size cannot be determined.
-  def image(path, url: nil, level0_dir: nil, service_url: nil, version: 3)
+  def image(path, url: nil, level0_dir: nil, service_url: nil, version: 3, size: nil)
     meta = level0_dir && Level0.read_meta(level0_dir)
     if meta && service_url
       service = service_url.to_s.chomp("/")
@@ -38,7 +40,7 @@ module StaticIIIF
       return { "id" => id, "width" => meta["width"], "height" => meta["height"],
                "format" => "image/jpeg", "service" => service } if id
     end
-    size = path && ImageSize.read(path)
+    size = (path && ImageSize.read(path)) || size
     return nil unless size && url
 
     format = path.to_s.match?(/\.png\z/i) ? "image/png" : "image/jpeg"
