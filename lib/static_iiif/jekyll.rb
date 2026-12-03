@@ -70,6 +70,12 @@ module StaticIIIF
   #
   #      static_iiif:
   #        services: _iiif/services.csv   # default shown
+  #
+  # 6. Images of the site that are not there at build time (kept out of git, say): their
+  #    sizes come from the file `static-iiif sizes` writes where the images are:
+  #
+  #      static_iiif:
+  #        image_sizes: _iiif/images.csv  # default shown
   module Jekyll
     DEFAULT_IMAGES = { 3 => "objects/iiif/3", 2 => "objects/iiif/2" }.freeze
     CONFIG_KEYS = { 3 => "images", 2 => "images_v2" }.freeze
@@ -95,7 +101,19 @@ module StaticIIIF
       name = Level0.name_for(rel)
       StaticIIIF.image(File.join(site.source, rel), url: site_url(site, rel),
                        level0_dir: File.join(site.source, images, name),
-                       service_url: site_url(site, "#{images}/#{name}"), version: version)
+                       service_url: site_url(site, "#{images}/#{name}"), version: version, size: local_sizes(site)[rel])
+    end
+
+    def self.local_sizes_path(site)
+      config = site.config["static_iiif"]
+      path = config.is_a?(Hash) && config["image_sizes"] ? config["image_sizes"] : "_iiif/images.csv"
+      File.join(site.source, path.to_s.sub(%r{\A/+}, ""))
+    end
+
+    # The recorded sizes of the site's own images (see LocalSizes), read once per build.
+    def self.local_sizes(site)
+      site.instance_variable_get(:@static_iiif_local_sizes) ||
+        site.instance_variable_set(:@static_iiif_local_sizes, LocalSizes.read(local_sizes_path(site)))
     end
 
     def self.services_path(site)
@@ -113,6 +131,7 @@ module StaticIIIF
     # Item 5 above: called once the site's data is read.
     def self.use_info_json(site)
       site.instance_variable_set(:@static_iiif_services, nil) # reread on each build of `jekyll serve`
+      site.instance_variable_set(:@static_iiif_local_sizes, nil)
       rows = site.data[site.config["metadata"]]
       return unless rows.is_a?(Array)
 

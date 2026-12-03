@@ -23,6 +23,8 @@ USAGE = <<~TEXT
   the Jekyll plugin reads to write the manifests. Run it in the site folder;
   without METADATA_CSV it takes _data/<metadata>.csv from _config.yml.
   Images already in the file are not read again (--refresh reads all).
+  For JPEG and PNG files in the site, it also keeps their sizes in
+  _iiif/images.csv, so the site can be built without the image files.
 TEXT
 
 opts = { sizes: StaticIIIF::Level0::DEFAULTS[:sizes], tile_threshold: StaticIIIF::Level0::DEFAULTS[:tile_threshold],
@@ -51,7 +53,13 @@ if command == "sizes"
   tables = ARGV.empty? && config["metadata"] ? ["_data/#{config['metadata']}.csv"] : ARGV
   abort "static-iiif sizes: give the metadata CSV, or run it in a site folder with `metadata:` in _config.yml." if tables.empty?
   out = opts[:out] || settings["services"] || "_iiif/services.csv"
+  local = StaticIIIF::LocalSizes.update(StaticIIIF::LocalSizes.paths_from_csv(tables), settings["image_sizes"] || "_iiif/images.csv")
+  puts "Images in the site: read #{local[:read]}, kept #{local[:kept]} (file not here), unknown #{local[:missing].size}"
+  local[:missing].first(5).each { |path| warn "No file and no known size: #{path}" }
+
   urls = StaticIIIF::Services.urls_from_csv(tables, column: opts[:column] || "object_location")
+  exit(local[:missing].empty? ? 0 : 1) if urls.empty?
+
   puts "#{urls.size} info.json URLs in #{tables.join(', ')}"
   result = StaticIIIF::Services.update(urls, out, jobs: opts[:jobs] || 4, refresh: opts[:refresh])
   result[:renamed].each { |url, id| warn "Note: #{url} calls itself #{id}; the URL in the metadata is used" }
@@ -59,7 +67,7 @@ if command == "sizes"
   puts "Read #{result[:fetched]}, already known #{result[:reused]}, failed #{result[:failed].size}. " \
        "#{result[:written] ? 'Wrote' : 'No change to'} #{out}"
   puts "Run it again to retry the failed ones; items with them get no manifest until then." unless result[:failed].empty?
-  exit(result[:failed].empty? ? 0 : 1)
+  exit(result[:failed].empty? && local[:missing].empty? ? 0 : 1)
 end
 
 unless command == "generate" && ARGV.size == 2
