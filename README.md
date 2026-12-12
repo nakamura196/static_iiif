@@ -406,7 +406,7 @@ Both parts are set under `static_iiif:` in `_config.yml`: `manifests:` for Part 
 
 Jekyll loads every `.rb` file under a site's `_plugins/`. To use static_iiif
 without changing the site's `Gemfile` (as the
-[CollectionBuilder add-on](https://github.com/nakamura196/static-iiif_cb-add-on)
+[CollectionBuilder add-on](https://github.com/CollectionBuilder/static-iiif_cb-add-on)
 does), copy the library there:
 
 ```sh
@@ -436,8 +436,8 @@ would load both. The copy does not run where Jekyll's `safe` mode ignores `_plug
 
 These repositories carry a copy made by `script/vendor_jekyll.rb`:
 
-- [static-iiif_cb-add-on](https://github.com/nakamura196/static-iiif_cb-add-on): `_plugins/static_iiif/`
-- [cb-multilingual](https://github.com/nakamura196/cb-multilingual): `_plugins/static_iiif/`
+- [static-iiif_cb-add-on](https://github.com/CollectionBuilder/static-iiif_cb-add-on): `_plugins/static_iiif/`
+- [cb-multilingual](https://github.com/CollectionBuilder/cb-multilingual): `_plugins/static_iiif/`
 
 Fix the gem, not the copies. After a release, run the script on each and open a pull
 request there; `--check` tells whether a copy matches this checkout.
